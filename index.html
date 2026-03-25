@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz dos Temperamentos</title>
+</head>
+<body>
+
+<h1>Seu resultado está pronto 🔥</h1>
+<p>Pague R$9 para desbloquear</p>
+
+<button onclick="criarPagamento()">💰 Pagar com Pix</button>
+
+<div id="pix-area" style="margin-top:20px;"></div>
+
+<script>
+let paymentId = null;
+
+async function criarPagamento(){
+  const res = await fetch('/api/create-payment');
+  const data = await res.json();
+
+  paymentId = data.id;
+
+  const qr = data.point_of_interaction.transaction_data.qr_code_base64;
+
+  document.getElementById('pix-area').innerHTML = `
+    <p>Escaneie o QR Code:</p>
+    <img src="data:image/png;base64,${qr}" width="220">
+    <p>Aguardando pagamento...</p>
+  `;
+
+  verificarStatus();
+}
+
+async function verificarStatus(){
+  if(!paymentId) return;
+
+  const res = await fetch('/api/check-payment?id=' + paymentId);
+  const data = await res.json();
+
+  if(data.status === 'approved'){
+    document.body.innerHTML = "<h1>Pagamento aprovado 🎉 Resultado liberado!</h1>";
+  } else {
+    setTimeout(verificarStatus, 3000);
+  }
+}
+</script>
+
+</body>
+</html>
